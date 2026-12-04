@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# Skrypty uruchamiane w kontenerach Linuksa muszą mieć końce linii LF
+*.sh text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

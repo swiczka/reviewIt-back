@@ -1,4 +1,4 @@
-﻿using review_microservice.Models;
+using review_microservice.Models;
 using System.ComponentModel.DataAnnotations;
 
 namespace review_microservice.Dtos
@@ -10,7 +10,7 @@ namespace review_microservice.Dtos
         public string? Title { get; set; }
         public string? Content { get; set; }
         public int AlbumId { get; set; }
-        public string AppUserId { get; set; }
+        public string AppUserId { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
     }
 }

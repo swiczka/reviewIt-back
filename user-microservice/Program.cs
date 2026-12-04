@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -112,6 +113,20 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddAuthorization();
 
+// Limit na IP: globalny dla całego serwisu + ostry "auth" dla logowania/rejestracji/odświeżania
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy("auth", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
 var app = builder.Build();
 
 //if (args.Length != 0 && args[0].Contains("seeddata"))
@@ -126,10 +141,12 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
+    app.UseExceptionHandler("/error");
     app.UseHttpsRedirection();
 }
     
 app.UseCors("VuePolicy");
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -151,14 +168,8 @@ using (var scope = app.Services.CreateScope())
         throw;
     }
 
-    try
-    {
-        await Seed.SeedUsersAndRolesAsync(app);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Seed users/roles failed (mozesz zignorowac jesli baza juz ma dane)");
-    }
+    // Role i admin zawsze; konta testowe user/mod tylko lokalnie
+    await Seed.SeedUsersAndRolesAsync(app, includeTestUsers: app.Environment.IsDevelopment());
 }
 
 app.Run();

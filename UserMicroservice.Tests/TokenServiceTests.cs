@@ -23,7 +23,7 @@ namespace user_microservice.Tests
         public TokenServiceTests()
         {
             _mockUserManager = new Mock<UserManager<AppUser>>(
-                Mock.Of<IUserStore<AppUser>>(), null, null, null, null, null, null, null, null);
+                Mock.Of<IUserStore<AppUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
 
             _mockConfiguration = new Mock<IConfiguration>();
 
@@ -228,7 +228,7 @@ namespace user_microservice.Tests
         }
 
         [Theory]
-        [InlineData(null)]
+        [InlineData(null!)]
         [InlineData("not-a-number")]
         [InlineData("0")]
         public async Task CreateToken_FallsBackTo15Minutes_WhenExpiryIsMissingOrInvalid(string? expiry)
@@ -260,11 +260,11 @@ namespace user_microservice.Tests
         }
 
         [Fact]
-        public void CreateRefreshToken_ReturnsValidGuid()
+        public void CreateRefreshToken_Returns64RandomBytesAsBase64()
         {
             var token = _tokenService.CreateRefreshToken();
 
-            Assert.True(Guid.TryParse(token, out _), $"'{token}' nie jest prawidłowym GUID.");
+            Assert.Equal(64, Convert.FromBase64String(token).Length);
         }
 
         [Fact]

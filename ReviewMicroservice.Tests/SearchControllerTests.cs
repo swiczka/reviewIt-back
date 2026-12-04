@@ -5,6 +5,7 @@ using System.Net.Http;
 using review_microservice.Controllers;
 using review_microservice.Dtos;
 using review_microservice.Interfaces;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ReviewMicroservice.Tests
 {
@@ -16,7 +17,7 @@ namespace ReviewMicroservice.Tests
         public SearchControllerTests()
         {
             _mockDiscogsService = new Mock<IDiscogsService>();
-            _controller = new SearchController(_mockDiscogsService.Object);
+            _controller = new SearchController(_mockDiscogsService.Object, NullLogger<SearchController>.Instance);
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -137,16 +138,13 @@ namespace ReviewMicroservice.Tests
         }
 
         [Fact]
-        public async Task SearchDiscogs_Returns500_WhenUnexpectedExceptionThrown()
+        public async Task SearchDiscogs_PropagatesUnexpectedException_ToGlobalHandler()
         {
             _mockDiscogsService
                 .Setup(s => s.SearchAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
                 .ThrowsAsync(new Exception("Unexpected error"));
 
-            var result = await _controller.SearchDiscogs(q: "blues");
-
-            var statusResult = Assert.IsType<ObjectResult>(result.Result);
-            Assert.Equal(500, statusResult.StatusCode);
+            await Assert.ThrowsAsync<Exception>(() => _controller.SearchDiscogs(q: "blues"));
         }
 
         [Fact]
@@ -231,16 +229,13 @@ namespace ReviewMicroservice.Tests
         }
 
         [Fact]
-        public async Task GetDiscogsMaster_Returns500_WhenUnexpectedExceptionThrown()
+        public async Task GetDiscogsMaster_PropagatesUnexpectedException_ToGlobalHandler()
         {
             _mockDiscogsService
                 .Setup(s => s.GetMasterByIdAsync(It.IsAny<int>()))
                 .ThrowsAsync(new Exception("Unexpected error"));
 
-            var result = await _controller.GetDiscogsMaster(1);
-
-            var statusResult = Assert.IsType<ObjectResult>(result.Result);
-            Assert.Equal(500, statusResult.StatusCode);
+            await Assert.ThrowsAsync<Exception>(() => _controller.GetDiscogsMaster(1));
         }
 
         [Fact]

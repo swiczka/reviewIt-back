@@ -10,10 +10,12 @@ namespace review_microservice.Controllers
     public class SearchController : ControllerBase
     {
         private readonly IDiscogsService _discogsService;
+        private readonly ILogger<SearchController> _logger;
 
-        public SearchController(IDiscogsService discogsService)
+        public SearchController(IDiscogsService discogsService, ILogger<SearchController> logger)
         {
             _discogsService = discogsService;
+            _logger = logger;
         }
 
         [HttpGet("discogs")]
@@ -34,19 +36,8 @@ namespace review_microservice.Controllers
             }
             catch (HttpRequestException ex)
             {
-                return StatusCode(502, new
-                {
-                    message = "Error while calling Discogs API.",
-                    details = ex.Message
-                });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new
-                {
-                    message = "Unexpected server error.",
-                    details = ex.Message
-                });
+                _logger.LogError(ex, "Discogs search failed for query {Query}", q);
+                return StatusCode(StatusCodes.Status502BadGateway, "Error while calling Discogs API.");
             }
         }
 
@@ -58,30 +49,19 @@ namespace review_microservice.Controllers
                 var master = await _discogsService.GetMasterByIdAsync(id);
                 if (master == null)
                 {
-                    return NotFound(new { message = "Nie znaleziono wydania w Discogs dla tego ID." });
+                    return NotFound($"Discogs master with id {id} not found.");
                 }
 
                 return Ok(master);
             }
             catch (ArgumentOutOfRangeException)
             {
-                return BadRequest(new { message = "Nieprawidłowe ID." });
+                return BadRequest("Invalid id.");
             }
             catch (HttpRequestException ex)
             {
-                return StatusCode(502, new
-                {
-                    message = "Błąd podczas wywołania Discogs API.",
-                    details = ex.Message
-                });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new
-                {
-                    message = "Nieoczekiwany błąd serwera.",
-                    details = ex.Message
-                });
+                _logger.LogError(ex, "Discogs master request failed for id {Id}", id);
+                return StatusCode(StatusCodes.Status502BadGateway, "Error while calling Discogs API.");
             }
         }
     }

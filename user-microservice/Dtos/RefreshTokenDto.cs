@@ -1,7 +1,7 @@
-﻿namespace user_microservice.Dtos
+namespace user_microservice.Dtos
 {
     public class RefreshTokenDto
     {
-        public string Token { get; set; }
+        public string Token { get; set; } = string.Empty;
     }
 }

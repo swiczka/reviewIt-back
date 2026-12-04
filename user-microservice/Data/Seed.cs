@@ -5,7 +5,7 @@ namespace user_microservice.Data
 {
     public class Seed
     {
-        public static async Task SeedUsersAndRolesAsync(IApplicationBuilder applicationBuilder)
+        public static async Task SeedUsersAndRolesAsync(IApplicationBuilder applicationBuilder, bool includeTestUsers)
         {
             using (var serviceScope = applicationBuilder.ApplicationServices.CreateScope())
             {
@@ -40,6 +40,11 @@ namespace user_microservice.Data
                     };
                     await userManager.CreateAsync(newAdminUser, "Abc-1234");
                     await userManager.AddToRoleAsync(newAdminUser, UserRoles.Admin);
+                }
+
+                if (!includeTestUsers)
+                {
+                    return;
                 }
 
                 string appUserEmail = "user@mail.com";

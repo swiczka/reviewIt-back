@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -8,7 +9,6 @@ using review_microservice.Repositories;
 using review_microservice.Services;
 using System.Security.Claims;
 using System.Text;
-using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -79,23 +79,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RoleClaimType = ClaimTypes.Role,
             NameClaimType = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub
         };
-
-        options.Events = new JwtBearerEvents
-        {
-            OnChallenge = async context =>
-            {
-                context.HandleResponse();
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                context.Response.ContentType = "application/json; charset=utf-8";
-                var payload = new
-                {
-                    title = "Unauthorized",
-                    detail = "Brak ważnego tokenu lub sesja wygasła. Zaloguj się ponownie.",
-                    status = 401
-                };
-                await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
-            }
-        };
     });
 
 builder.Services.AddAuthorization(
@@ -131,6 +114,24 @@ builder.Services.AddHttpClient<IDiscogsService, DiscogsService>((serviceProvider
 
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
     client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", userAgent);
+
+    // Klucz w nagłówku, nie w URL - adresy zapytań trafiają do logów HttpClient
+    var consumerKey = configuration["Discogs:ConsumerKey"];
+    var consumerSecret = configuration["Discogs:ConsumerSecret"];
+    if (!string.IsNullOrWhiteSpace(consumerKey) && !string.IsNullOrWhiteSpace(consumerSecret))
+    {
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", $"Discogs key={consumerKey}, secret={consumerSecret}");
+    }
+});
+
+// Limit na IP: globalny dla całego serwisu
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
@@ -154,6 +155,7 @@ else
 }
 
 app.UseCors("VuePolicy");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
@@ -163,14 +165,18 @@ using (var scope = app.Services.CreateScope())
     var services = scope.ServiceProvider;
     try
     {
-        var context = services.GetRequiredService<AppDbContext>();
-        context.Database.Migrate();
-        Seed.SeedData(app);
+        services.GetRequiredService<AppDbContext>().Database.Migrate();
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Error during database migration or data insertion");
+        services.GetRequiredService<ILogger<Program>>().LogCritical(ex, "Database migration failed");
+        throw;
+    }
+
+    // Przykładowe recenzje tylko lokalnie - ich AppUserId nie odpowiadają prawdziwym kontom
+    if (app.Environment.IsDevelopment())
+    {
+        Seed.SeedData(app);
     }
 }
 

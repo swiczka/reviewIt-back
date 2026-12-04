@@ -1,4 +1,4 @@
-﻿using review_microservice.Models;
+using review_microservice.Models;
 
 namespace review_microservice.Data
 {
@@ -24,11 +24,11 @@ namespace review_microservice.Data
                         new Review {Value = 6, Title = "Może być", Content = "Nic odkrywczego, ale fanom gatunku na pewno się spodoba.", AlbumId = 6651, AppUserId = "user-111", CreatedAt = DateTime.UtcNow.AddDays(-6) },
                         new Review {Value = 8, Title = "Warto przesłuchać", Content = "Świetne solówki gitarowe i mocny, wyraźny bas. Zdecydowanie polecam.", AlbumId = 6607, AppUserId = "user-222", CreatedAt = DateTime.UtcNow.AddDays(-5) },
                         new Review { Value = 9, Title = "Ponadczasowe", Content = "Każdy utwór na tej płycie to hit. Czysta, rzemieślnicza perfekcja.", AlbumId = 6495, AppUserId = "user-333", CreatedAt = DateTime.UtcNow.AddDays(-5) },
-                        new Review { Value = 7, Title = "Ciekawy eksperyment", Content = "Artysta poszedł w nowym kierunku. Nie wszystko zagrało, ale szanuję za odwagę.", AlbumId = 6387, AppUserId = "user-123", CreatedAt = DateTime.UtcNow.AddDays(-4) },
+                        new Review { Value = 7, Title = "Ciekawy eksperyment", Content = "Artysta poszedł w nowym kierunku. Nie wszystko zagrało, ale szanuję za odwagę.", AlbumId = 6387, AppUserId = "user-222", CreatedAt = DateTime.UtcNow.AddDays(-4) },
                         new Review { Value = 4, Title = "Słabo", Content = "Niestety, ten album to ewidentny krok wstecz w ich karierze.", AlbumId = 6440, AppUserId = "user-456", CreatedAt = DateTime.UtcNow.AddDays(-3) },
                         new Review { Value = 8, Title = "Bardzo równe tempo", Content = "Płyta trzyma równy, wysoki poziom przez cały czas trwania. Super produkcja.", AlbumId = 6571, AppUserId = "user-789", CreatedAt = DateTime.UtcNow.AddDays(-2) },
                         new Review { Value = 10, Title = "Arcydzieło dekady", Content = "Nie mam pytań. Ten album zmienia sposób patrzenia na współczesną muzykę.", AlbumId = 3054827, AppUserId = "user-999", CreatedAt = DateTime.UtcNow.AddDays(-1) },
-                        new Review { Value = 9, Title = "Niesamowita energia", Content = "Świetnie sprawdza się na żywo, a wersja studyjna niewiele jej ustępuje.", AlbumId = 6651, AppUserId = "user-111", CreatedAt = DateTime.UtcNow }
+                        new Review { Value = 9, Title = "Niesamowita energia", Content = "Świetnie sprawdza się na żywo, a wersja studyjna niewiele jej ustępuje.", AlbumId = 6651, AppUserId = "user-333", CreatedAt = DateTime.UtcNow }
                     });
 
                     context.SaveChanges();

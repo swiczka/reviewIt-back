@@ -85,6 +85,9 @@ namespace review_microservice.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AppUserId", "AlbumId")
+                        .IsUnique();
+
                     b.ToTable("Reviews");
                 });
 
