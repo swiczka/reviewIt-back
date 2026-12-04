@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Runtime.InteropServices;
 
 namespace review_microservice.Models
@@ -16,7 +16,7 @@ namespace review_microservice.Models
         public int AlbumId { get; set; }
         [Required]
         [StringLength(36)]
-        public string AppUserId { get; set; }
+        public string AppUserId { get; set; } = string.Empty;
         [Required]
         public DateTime CreatedAt { get; set; }
         public IEnumerable<Comment>? Comments { get; set; }

@@ -228,6 +228,50 @@ namespace ReviewMicroservice.Tests
             Assert.Equal(6, readDto.Value);
         }
 
+        [Fact]
+        public async Task CreateReview_ReturnsOkWithExisting_WhenSamePayloadAlreadySaved()
+        {
+            SetupUser("user-1");
+            var existing = MakeReview(id: 7, userId: "user-1", title: "T", content: "C", value: 8, albumId: 100);
+            _mockReviewRepo.Setup(r => r.GetByUserAndAlbumAsync("user-1", 100)).ReturnsAsync(existing);
+
+            var result = await _controller.CreateReview(new ReviewCreateDto { Value = 8, AlbumId = 100, Title = "T", Content = "C" });
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal(7, Assert.IsType<ReviewReadDto>(ok.Value).Id);
+            _mockReviewRepo.Verify(r => r.AddAsync(It.IsAny<Review>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task CreateReview_ReturnsConflict_WhenDifferentReviewAlreadySaved()
+        {
+            SetupUser("user-1");
+            var existing = MakeReview(userId: "user-1", title: "T", content: "C", value: 8, albumId: 100);
+            _mockReviewRepo.Setup(r => r.GetByUserAndAlbumAsync("user-1", 100)).ReturnsAsync(existing);
+
+            var result = await _controller.CreateReview(new ReviewCreateDto { Value = 3, AlbumId = 100, Title = "T", Content = "C" });
+
+            Assert.IsType<ConflictObjectResult>(result.Result);
+            _mockReviewRepo.Verify(r => r.AddAsync(It.IsAny<Review>()), Times.Never);
+        }
+
+        [Theory]
+        [InlineData(8, typeof(OkObjectResult))]          // równoległe zapytanie z tym samym payloadem
+        [InlineData(3, typeof(ConflictObjectResult))]    // równoległe zapytanie z inną oceną
+        public async Task CreateReview_HandlesParallelDuplicate_WhenDatabaseRejectsInsert(int value, Type expected)
+        {
+            SetupUser("user-1");
+            var savedByOtherRequest = MakeReview(userId: "user-1", title: "T", content: "C", value: 8, albumId: 100);
+            _mockReviewRepo.SetupSequence(r => r.GetByUserAndAlbumAsync("user-1", 100))
+                .ReturnsAsync((Review?)null)              // sprawdzenie przed zapisem: jeszcze nic nie ma
+                .ReturnsAsync(savedByOtherRequest);       // po odrzuceniu przez indeks: drugie zapytanie zdążyło
+            _mockReviewRepo.Setup(r => r.AddAsync(It.IsAny<Review>())).ReturnsAsync(false);
+
+            var result = await _controller.CreateReview(new ReviewCreateDto { Value = value, AlbumId = 100, Title = "T", Content = "C" });
+
+            Assert.IsType(expected, result.Result);
+        }
+
         // ─────────────────────────────────────────────────────────────
         // PUT /api/review/{id}  –  UpdateReview
         // ─────────────────────────────────────────────────────────────

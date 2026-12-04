@@ -36,6 +36,7 @@ namespace user_microservice.Controllers
             var users = _userManager.Users.ToList();
             var list = new List<UserListItemDto>(users.Count);
 
+            // shortcut: GetRolesAsync na każdego użytkownika, OK dla małej listy; przy tysiącach kont - join z UserRoles
             foreach (var u in users)
             {
                 var roles = await _userManager.GetRolesAsync(u);
@@ -57,35 +58,35 @@ namespace user_microservice.Controllers
         {
             if (string.IsNullOrWhiteSpace(dto.RoleName) || !AssignableRoles.Contains(dto.RoleName))
             {
-                return BadRequest("Nieprawidłowa rola. Dozwolone: User, Moderator, Admin.");
+                return BadRequest("Invalid role. Allowed: User, Moderator, Admin.");
             }
 
             if (!await _roleManager.RoleExistsAsync(dto.RoleName))
             {
-                return BadRequest("Rola nie istnieje w systemie.");
+                return BadRequest("Role does not exist.");
             }
 
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
             {
-                return NotFound("Użytkownik nie znaleziony.");
+                return NotFound("User not found.");
             }
 
             if (await _userManager.IsInRoleAsync(user, dto.RoleName))
             {
-                return Ok(new { message = "Użytkownik ma już tę rolę." });
+                return Ok("User already has this role.");
             }
 
             if (dto.RoleName == UserRoles.Admin)
             {
                 return StatusCode(StatusCodes.Status403Forbidden,
-                    new { message = "Nie można nadać roli Administrator z tego panelu." });
+                    "Admin role cannot be assigned from this panel.");
             }
 
             var add = await _userManager.AddToRoleAsync(user, dto.RoleName);
             if (!add.Succeeded)
             {
-                return BadRequest(add.Errors);
+                return BadRequest(string.Join(" ", add.Errors.Select(e => e.Description)));
             }
 
             if (dto.RoleName == UserRoles.Moderator)
@@ -105,7 +106,7 @@ namespace user_microservice.Controllers
         {
             if (!AssignableRoles.Contains(roleName))
             {
-                return BadRequest("Nieprawidłowa rola.");
+                return BadRequest("Invalid role.");
             }
 
             var callerId = User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -113,30 +114,30 @@ namespace user_microservice.Controllers
 
             if (callerId == userId && roleName == UserRoles.Admin)
             {
-                return BadRequest("Nie możesz odebrać sobie roli Administrator.");
+                return BadRequest("You cannot remove your own Admin role.");
             }
 
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
             {
-                return NotFound("Użytkownik nie znaleziony.");
+                return NotFound("User not found.");
             }
 
             if (!await _userManager.IsInRoleAsync(user, roleName))
             {
-                return Ok(new { message = "Użytkownik nie ma tej roli." });
+                return Ok("User does not have this role.");
             }
 
             var admins = await _userManager.GetUsersInRoleAsync(UserRoles.Admin);
             if (roleName == UserRoles.Admin && admins.Count == 1 && admins.Any(u => u.Id == userId))
             {
-                return BadRequest("Nie można usunąć ostatniego administratora w systemie.");
+                return BadRequest("Cannot remove the last administrator.");
             }
 
             var remove = await _userManager.RemoveFromRoleAsync(user, roleName);
             if (!remove.Succeeded)
             {
-                return BadRequest(remove.Errors);
+                return BadRequest(string.Join(" ", remove.Errors.Select(e => e.Description)));
             }
 
             return NoContent();

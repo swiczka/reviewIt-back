@@ -9,11 +9,7 @@ namespace user_microservice.Controllers
         [Route("/error")]
         public IActionResult HandleError()
         {
-            return Problem(
-                detail: "Unexpected error occurred.",
-                title: "Server Error",
-                statusCode: 500
-            );
+            return StatusCode(StatusCodes.Status500InternalServerError, "Unexpected error occurred.");
         }
     }
 }

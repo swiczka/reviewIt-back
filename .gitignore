@@ -366,3 +366,7 @@ user-microservice/appsettings.Local.json
 review-microservice/appsettings.Development.json
 review-microservice/appsettings.Development.json
 /.env
+
+
+cloud_security_project.md
+CLAUDE.md

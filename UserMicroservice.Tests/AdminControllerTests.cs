@@ -23,10 +23,10 @@ namespace user_microservice.Tests
         public AdminControllerTests()
         {
             _mockUserManager = new Mock<UserManager<AppUser>>(
-                Mock.Of<IUserStore<AppUser>>(), null, null, null, null, null, null, null, null);
+                Mock.Of<IUserStore<AppUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
 
             _mockRoleManager = new Mock<RoleManager<IdentityRole>>(
-                Mock.Of<IRoleStore<IdentityRole>>(), null, null, null, null);
+                Mock.Of<IRoleStore<IdentityRole>>(), null!, null!, null!, null!);
 
             _controller = new AdminController(
                 _mockUserManager.Object,
@@ -115,7 +115,7 @@ namespace user_microservice.Tests
             var result = await _controller.AssignRole("user-1", new AssignRoleDto { RoleName = "" });
 
             var bad = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Nieprawidłowa rola. Dozwolone: User, Moderator, Admin.", bad.Value);
+            Assert.Equal("Invalid role. Allowed: User, Moderator, Admin.", bad.Value);
         }
 
         [Fact]
@@ -124,7 +124,7 @@ namespace user_microservice.Tests
             var result = await _controller.AssignRole("user-1", new AssignRoleDto { RoleName = "SuperAdmin" });
 
             var bad = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Nieprawidłowa rola. Dozwolone: User, Moderator, Admin.", bad.Value);
+            Assert.Equal("Invalid role. Allowed: User, Moderator, Admin.", bad.Value);
         }
 
         [Fact]
@@ -137,7 +137,7 @@ namespace user_microservice.Tests
             var result = await _controller.AssignRole("user-1", new AssignRoleDto { RoleName = "User" });
 
             var bad = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Rola nie istnieje w systemie.", bad.Value);
+            Assert.Equal("Role does not exist.", bad.Value);
         }
 
         [Fact]
@@ -151,7 +151,7 @@ namespace user_microservice.Tests
             var result = await _controller.AssignRole("ghost", new AssignRoleDto { RoleName = "User" });
 
             var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("Użytkownik nie znaleziony.", notFound.Value);
+            Assert.Equal("User not found.", notFound.Value);
         }
 
         [Fact]
@@ -302,7 +302,7 @@ namespace user_microservice.Tests
             var result = await _controller.RemoveRole("user-1", "InvalidRole");
 
             var bad = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Nieprawidłowa rola.", bad.Value);
+            Assert.Equal("Invalid role.", bad.Value);
         }
 
         [Fact]
@@ -313,7 +313,7 @@ namespace user_microservice.Tests
             var result = await _controller.RemoveRole("caller-1", UserRoles.Admin);
 
             var bad = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Nie możesz odebrać sobie roli Administrator.", bad.Value);
+            Assert.Equal("You cannot remove your own Admin role.", bad.Value);
         }
 
         [Fact]
@@ -328,7 +328,7 @@ namespace user_microservice.Tests
             var result = await _controller.RemoveRole("ghost", UserRoles.User);
 
             var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("Użytkownik nie znaleziony.", notFound.Value);
+            Assert.Equal("User not found.", notFound.Value);
         }
 
         [Fact]
@@ -364,7 +364,7 @@ namespace user_microservice.Tests
             var result = await _controller.RemoveRole("admin-1", UserRoles.Admin);
 
             var bad = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Nie można usunąć ostatniego administratora w systemie.", bad.Value);
+            Assert.Equal("Cannot remove the last administrator.", bad.Value);
         }
 
         [Fact]

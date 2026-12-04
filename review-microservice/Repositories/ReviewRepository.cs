@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using review_microservice.Data;
 using review_microservice.Interfaces;
 using review_microservice.Models;
@@ -18,7 +18,16 @@ namespace review_microservice.Repositories
         public async Task<bool> AddAsync(Review review)
         {
             await _context.Reviews.AddAsync(review);
-            return await SaveAsync();
+            try
+            {
+                return await SaveAsync();
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                // Równoległe zapytanie zdążyło zapisać recenzję tego albumu - kontroler sprawdzi, czy to ten sam payload
+                _context.Entry(review).State = EntityState.Detached;
+                return false;
+            }
         }
 
         public async Task<bool> DeleteAsync(Review review)
@@ -36,22 +45,23 @@ namespace review_microservice.Repositories
             return reviews;
         }
 
-        public async Task<bool> UserHasReviewForAlbum(string userId, int albumId)
+        public async Task<Review?> GetByUserAndAlbumAsync(string userId, int albumId)
         {
             return await _context.Reviews
-                .AnyAsync(r => r.AppUserId == userId && r.AlbumId == albumId);
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r => r.AppUserId == userId && r.AlbumId == albumId);
         }
 
-        public async Task<Review> GetByIdAsync(int id)
+        public async Task<Review?> GetByIdAsync(int id)
         {
-            Review review = await _context.Reviews
+            Review? review = await _context.Reviews
                 .FirstOrDefaultAsync(r => r.Id == id);
             return review;
         }
 
-        public async Task<Review> GetByIdWithCommentsAsync(int id)
+        public async Task<Review?> GetByIdWithCommentsAsync(int id)
         {
-            Review review = await _context.Reviews
+            Review? review = await _context.Reviews
                  .Include(b => b.Comments)
                 .FirstOrDefaultAsync(r => r.Id == id);
             return review;

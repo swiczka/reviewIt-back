@@ -4,15 +4,17 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?No POSTGRES_PASSWORD provided}
-      POSTGRES_DB: reviewit
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?No AUTH_DB_PASSWORD provided}
+      REVIEWS_DB_PASSWORD: ${REVIEWS_DB_PASSWORD:?No REVIEWS_DB_PASSWORD provided}
     ports:
       - "127.0.0.1:5432:5432"
     networks:
       - backend-network
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./db/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d reviewit"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -27,8 +29,9 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=reviewit;Username=postgres;Password=${POSTGRES_PASSWORD:?No POSTGRES_PASSWORD provided}
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=reviewit_auth;Username=reviewit_auth;Password=${AUTH_DB_PASSWORD:?No AUTH_DB_PASSWORD provided}
       - Jwt__Key=${JWT_KEY}
+      - Seed__AdminPassword=${ADMIN_PASSWORD:?No ADMIN_PASSWORD provided}
       - ALLOWEDHOSTS=localhost;auth-api;review-api
       - ASPNETCORE_URLS=http://+:8080
     networks:
@@ -44,8 +47,10 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=reviewit;Username=postgres;Password=${POSTGRES_PASSWORD:?No POSTGRES_PASSWORD provided}
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=reviewit_reviews;Username=reviewit_reviews;Password=${REVIEWS_DB_PASSWORD:?No REVIEWS_DB_PASSWORD provided}
       - Jwt__Key=${JWT_KEY}
+      - Discogs__ConsumerKey=${DISCOGS_CONSUMERKEY:?No DISCOGS_CONSUMERKEY provided}
+      - Discogs__ConsumerSecret=${DISCOGS_CONSUMERSECRET:?No DISCOGS_CONSUMERSECRET provided}
       - ALLOWEDHOSTS=localhost;auth-api;review-api
       - ASPNETCORE_URLS=http://+:8080
     networks:

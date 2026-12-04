@@ -29,14 +29,14 @@ namespace user_microservice.Tests
         public AuthControllerTests()
         {
             _mockUserManager = new Mock<UserManager<AppUser>>(
-                Mock.Of<IUserStore<AppUser>>(), null, null, null, null, null, null, null, null);
+                Mock.Of<IUserStore<AppUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
 
             // SignInManager wymaga niepustych UserManager, IHttpContextAccessor i IUserClaimsPrincipalFactory
             _mockSignInManager = new Mock<SignInManager<AppUser>>(
                 _mockUserManager.Object,
                 Mock.Of<IHttpContextAccessor>(),
                 Mock.Of<IUserClaimsPrincipalFactory<AppUser>>(),
-                null, null, null, null);
+                null!, null!, null!, null!);
 
             _mockTokenService = new Mock<ITokenService>();
             _mockConfiguration = new Mock<IConfiguration>();
@@ -554,7 +554,7 @@ namespace user_microservice.Tests
         [Fact]
         public async Task RefreshToken_ReturnsBadRequest_WhenTokenIsEmpty()
         {
-            SetupHttpContextWithCookie(null, null);
+            SetupHttpContextWithCookie(null!, null!);
 
             var result = await _controller.RefreshToken(new RefreshTokenDto { Token = "" });
 
@@ -565,7 +565,7 @@ namespace user_microservice.Tests
         [Fact]
         public async Task RefreshToken_ReturnsBadRequest_WhenTokenServiceThrows()
         {
-            SetupHttpContextWithCookie(null, null);
+            SetupHttpContextWithCookie(null!, null!);
 
             _mockTokenService
                 .Setup(t => t.GetPrincipalFromExpiredToken(It.IsAny<string>()))
@@ -574,7 +574,7 @@ namespace user_microservice.Tests
             var result = await _controller.RefreshToken(new RefreshTokenDto { Token = "bad-token" });
 
             var bad = Assert.IsType<BadRequestObjectResult>(result.Result);
-            Assert.Equal("Nieprawidłowy lub wygasły token.", bad.Value);
+            Assert.Equal("Invalid or expired token.", bad.Value);
         }
 
         [Fact]

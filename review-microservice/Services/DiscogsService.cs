@@ -42,15 +42,7 @@ namespace review_microservice.Services
                 pageSize = maxPageSize;
             }
 
-            string consumerKey = _configuration["Discogs:ConsumerKey"] ?? string.Empty;
-            string consumerSecret = _configuration["Discogs:ConsumerSecret"] ?? string.Empty;
-
-           string url = $"/database/search?type=master&q={Uri.EscapeDataString(query)}&page={page}&per_page={pageSize}";
-
-            if (!string.IsNullOrWhiteSpace(consumerKey) && !string.IsNullOrWhiteSpace(consumerSecret))
-            {
-                url += $"&key={Uri.EscapeDataString(consumerKey)}&secret={Uri.EscapeDataString(consumerSecret)}";
-            }
+            string url = $"/database/search?type=master&q={Uri.EscapeDataString(query)}&page={page}&per_page={pageSize}";
 
             using var response = await _httpClient.GetAsync(url);
 
@@ -101,14 +93,7 @@ namespace review_microservice.Services
                 throw new ArgumentOutOfRangeException(nameof(masterId));
             }
 
-            string consumerKey = _configuration["Discogs:ConsumerKey"] ?? string.Empty;
-            string consumerSecret = _configuration["Discogs:ConsumerSecret"] ?? string.Empty;
-
             string url = $"/masters/{masterId}";
-            if (!string.IsNullOrWhiteSpace(consumerKey) && !string.IsNullOrWhiteSpace(consumerSecret))
-            {
-                url += $"?key={Uri.EscapeDataString(consumerKey)}&secret={Uri.EscapeDataString(consumerSecret)}";
-            }
 
             using var response = await _httpClient.GetAsync(url);
 

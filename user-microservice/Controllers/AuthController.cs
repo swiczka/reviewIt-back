@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -104,7 +105,8 @@ namespace user_microservice.Controllers
                 Id = user.Id,
                 Username = user.UserName!,
                 Email = user.Email,
-                Roles = meRoles.OrderBy(r => r).ToList()
+                Roles = meRoles.OrderBy(r => r).ToList(),
+                IsBanned = user.IsBanned
             });
         }
 
@@ -145,6 +147,7 @@ namespace user_microservice.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [HttpPost("refresh")]
         public async Task<ActionResult<AuthResponseDto>> RefreshToken([FromBody] RefreshTokenDto dto)
         {
@@ -155,7 +158,7 @@ namespace user_microservice.Controllers
                 return BadRequest("Token is required.");
             }
 
-            ClaimsPrincipal principal = null;
+            ClaimsPrincipal principal;
 
             try
             {
@@ -163,7 +166,7 @@ namespace user_microservice.Controllers
             }
             catch
             {
-                return BadRequest("Nieprawidłowy lub wygasły token.");
+                return BadRequest("Invalid or expired token.");
             }
 
             var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -206,6 +209,7 @@ namespace user_microservice.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterInputDto model)
         {
@@ -236,7 +240,7 @@ namespace user_microservice.Controllers
 
             if (!result.Succeeded)
             {
-                return BadRequest(result.Errors);
+                return BadRequest(string.Join(" ", result.Errors.Select(e => e.Description)));
             }
 
             await _userManager.AddToRoleAsync(user, UserRoles.User);
@@ -250,6 +254,7 @@ namespace user_microservice.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         [HttpPost("login")]
         public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginInputDto model)
         {
@@ -307,7 +312,7 @@ namespace user_microservice.Controllers
             {
                 _logger.LogError(ex, "Login failed for {Email}", model.Email);
                 return StatusCode(StatusCodes.Status500InternalServerError,
-                    new { message = "Wystąpił błąd serwera. Spróbuj ponownie później." });
+                    "Server error. Please try again later.");
             }
         }
 
@@ -334,6 +339,7 @@ namespace user_microservice.Controllers
                 .ToList();
 
             var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            // shortcut: jedno zapytanie na id (max 100), wystarczy przy obecnym ruchu; przy większym - jedno zapytanie Users.Where(ids.Contains)
             foreach (var id in distinct)
             {
                 var u = await _userManager.FindByIdAsync(id);

@@ -2,6 +2,7 @@
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using user_microservice.Interfaces;
 using user_microservice.Models;
@@ -82,7 +83,7 @@ namespace user_microservice.Services
 
         public string CreateRefreshToken()
         {
-            return Guid.NewGuid().ToString();
+            return Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
         }
 
         public ClaimsPrincipal GetPrincipalFromExpiredToken(string token)

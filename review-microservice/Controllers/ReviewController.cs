@@ -73,9 +73,10 @@ namespace review_microservice.Controllers
                 return Forbid();
             }
 
-            if (await _reviewRepository.UserHasReviewForAlbum(callerId, dto.AlbumId))
+            var existing = await _reviewRepository.GetByUserAndAlbumAsync(callerId, dto.AlbumId);
+            if (existing != null)
             {
-                return BadRequest("You have already submitted a review for this album.");
+                return DuplicateReviewResult(existing, dto);
             }
 
             var review = new Review()
@@ -104,7 +105,39 @@ namespace review_microservice.Controllers
                 };
                 return CreatedAtRoute(nameof(GetReviewById), new { id = reviewRead.Id }, reviewRead);
             }
-            else return BadRequest();
+
+            // Zapis odrzucony przez indeks unikalny: równoległe zapytanie zapisało recenzję chwilę wcześniej
+            existing = await _reviewRepository.GetByUserAndAlbumAsync(callerId, dto.AlbumId);
+            if (existing != null)
+            {
+                return DuplicateReviewResult(existing, dto);
+            }
+
+            return BadRequest();
+        }
+
+        // Ten sam payload (np. podwójne kliknięcie) -> 200 z istniejącą recenzją; inna treść -> 409
+        private ActionResult<ReviewReadDto> DuplicateReviewResult(Review existing, ReviewCreateDto dto)
+        {
+            bool samePayload = existing.Value == dto.Value
+                && (existing.Title ?? string.Empty) == (dto.Title ?? string.Empty)
+                && (existing.Content ?? string.Empty) == (dto.Content ?? string.Empty);
+
+            if (!samePayload)
+            {
+                return Conflict("You have already submitted a different review for this album.");
+            }
+
+            return Ok(new ReviewReadDto
+            {
+                AlbumId = existing.AlbumId,
+                AppUserId = existing.AppUserId,
+                Content = existing.Content,
+                CreatedAt = existing.CreatedAt,
+                Id = existing.Id,
+                Title = existing.Title,
+                Value = existing.Value
+            });
         }
 
         [HttpPut("{id}")]
