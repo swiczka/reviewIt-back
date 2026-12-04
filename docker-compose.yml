@@ -31,6 +31,7 @@ services:
     environment:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=reviewit_auth;Username=reviewit_auth;Password=${AUTH_DB_PASSWORD:?No AUTH_DB_PASSWORD provided}
       - Jwt__Key=${JWT_KEY}
+      - Seed__AdminPassword=${ADMIN_PASSWORD:?No ADMIN_PASSWORD provided}
       - ALLOWEDHOSTS=localhost;auth-api;review-api
       - ASPNETCORE_URLS=http://+:8080
     networks:
@@ -48,6 +49,8 @@ services:
     environment:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=reviewit_reviews;Username=reviewit_reviews;Password=${REVIEWS_DB_PASSWORD:?No REVIEWS_DB_PASSWORD provided}
       - Jwt__Key=${JWT_KEY}
+      - Discogs__ConsumerKey=${DISCOGS_CONSUMERKEY:?No DISCOGS_CONSUMERKEY provided}
+      - Discogs__ConsumerSecret=${DISCOGS_CONSUMERSECRET:?No DISCOGS_CONSUMERSECRET provided}
       - ALLOWEDHOSTS=localhost;auth-api;review-api
       - ASPNETCORE_URLS=http://+:8080
     networks:

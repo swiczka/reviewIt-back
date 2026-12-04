@@ -27,7 +27,14 @@ namespace user_microservice.Data
                     return;
                 }
 
-                string adminUserEmail = "admin@mail.com";
+                var configuration = serviceScope.ServiceProvider.GetRequiredService<IConfiguration>();
+                string adminUserEmail = configuration["Seed:AdminEmail"] ?? "admin@mail.com";
+                // Poza Development hasło admina musi przyjść z env (Seed__AdminPassword), inaczej serwis nie startuje
+                string adminPassword = configuration["Seed:AdminPassword"] is { Length: > 0 } configured
+                    ? configured
+                    : includeTestUsers
+                        ? "Abc-1234"
+                        : throw new InvalidOperationException("Seed:AdminPassword is not set.");
 
                 var adminUser = await userManager.FindByEmailAsync(adminUserEmail);
                 if (adminUser == null)
@@ -38,7 +45,12 @@ namespace user_microservice.Data
                         Email = adminUserEmail,
                         EmailConfirmed = true
                     };
-                    await userManager.CreateAsync(newAdminUser, "Abc-1234");
+                    var created = await userManager.CreateAsync(newAdminUser, adminPassword);
+                    if (!created.Succeeded)
+                    {
+                        throw new InvalidOperationException("Admin account not created: "
+                            + string.Join(" ", created.Errors.Select(e => e.Description)));
+                    }
                     await userManager.AddToRoleAsync(newAdminUser, UserRoles.Admin);
                 }
 
