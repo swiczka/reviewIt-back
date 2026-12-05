@@ -74,7 +74,7 @@ jobs:
           auth-type: 'SERVICE_PRINCIPAL'
       - name: Log in to ACR
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        run: az acr login --name ${{ vars.ACR_LOGIN_SERVER }}
+        run: az acr login --name ${{ vars.ACR_NAME }} --suffix ${{ vars.ACR_SUFFIX }}
       - name: Push Docker image to ACR
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         run: docker push --all-tags ${{ vars.ACR_LOGIN_SERVER }}/${{ matrix.service }}
