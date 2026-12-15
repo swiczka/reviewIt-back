@@ -78,3 +78,33 @@ jobs:
       - name: Push Docker image to ACR
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         run: docker push --all-tags ${{ vars.ACR_LOGIN_SERVER }}/${{ matrix.service }}
+  
+  deploy:
+    name: Deploy to Container App in Azure
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: [test, publish-docker]
+    runs-on: ubuntu-latest
+    concurrency: deploy-production
+    environment: production
+    permissions:
+      id-token: write #needed for retrieving OIDC token
+    strategy:
+      matrix:
+        include: 
+          - {service: 'review-microservice', containerAppName: 'review-api'}
+          - {service: 'user-microservice', containerAppName: 'user-api'}
+    steps:  
+      - name: Log in to Azure
+        uses: Azure/login@v3.0.2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          auth-type: 'SERVICE_PRINCIPAL'
+      - name: Deploy to Container App
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: azure/container-apps-deploy-action@v2
+        with:
+          imageToDeploy: ${{ vars.ACR_LOGIN_SERVER }}/${{ matrix.service }}:${{ github.sha }}
+          resourceGroup: ${{ vars.AZURE_RESOURCE_GROUP }}
+          containerAppName: ${{ matrix.containerAppName }}   
